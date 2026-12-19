@@ -1,0 +1,149 @@
+direction: right
+
+core: {
+  label: "sayori-core: domain, application service, and ports"
+  Person: {
+    shape: class
+    id: "PersonId"
+    impressions: "Impression[]"
+    relationships: "RelationshipState"
+  }
+  PlatformIdentity: {
+    shape: class
+    platform: "PlatformName"
+    nativeId: "PlatformAccountId"
+    displayName: "ObservedDisplayName?"
+  }
+  Conversation: {
+    shape: class
+    id: "ConversationId"
+    kind: "ConversationKind"
+  }
+  Membership: { shape: class }
+  AddressingPreference: {
+    shape: class
+    name: "Name"
+    scope: "Platform | Conversation"
+  }
+  MessageEnvelope: {
+    shape: class
+    eventId: "EventId"
+    sender: "PlatformIdentity"
+    conversation: "Conversation"
+    body: "BoundedContent"
+    inReplyTo: "EventId?"
+  }
+  RelevanceDecision: {
+    shape: class
+    route: "direct | context | ambient | irrelevant"
+    invite: "Boolean"
+    truncated: "Boolean"
+    confidence: "BoundedConfidence"
+  }
+  ReplyDraft: {
+    shape: class
+    eventId: "EventId"
+    content: "UnsentContent"
+  }
+  ReflectionProposal: {
+    shape: class
+    facts: "ObservedFact[]"
+    impressions: "ImpressionUpdate[]"
+    relationships: "RelationshipDelta[]"
+    mood: "MoodUpdate?"
+  }
+  InboxPort: {
+    shape: class
+    +persistBeforeAck()
+    +loadBoundedWindow()
+    +eraseBody()
+  }
+  ProfilePort: {
+    shape: class
+    +loadScopedContext()
+    +commitTurnAndOutbox()
+    +claimOutbox()
+    +recordDeliveryOutcome()
+  }
+  RoutingLogPort: {
+    shape: class
+    +recordMinimalMetadata()
+  }
+  RelevancePort: {
+    shape: class
+    +classifyStrictJson()
+  }
+  DialoguePort: {
+    shape: class
+    +draftReply()
+  }
+  ReflectionPort: {
+    shape: class
+    +proposeChangesStrictJson()
+  }
+  TransportPort: {
+    shape: class
+    +deliverCommittedDraft()
+  }
+  WorkPort: {
+    shape: class
+    +runScopedRequest()
+  }
+  ApplicationService: {
+    shape: class
+    +acceptVerifiedEvent()
+    +completeTurn()
+    +recordDeliveryOutcome()
+  }
+}
+
+adapters: {
+  label: "Replaceable adapters implement core-owned ports"
+  MatrixAdapter: { shape: class }
+  TerminalAdapter: { shape: class }
+  SQLiteProfileAdapter: { shape: class }
+  HermesDialogueAdapter: { shape: class }
+  ModelRelevanceAdapter: { shape: class }
+  ModelReflectionAdapter: { shape: class }
+  WorkAuthorizationBroker: { shape: class }
+}
+
+core.Person -> core.PlatformIdentity: current verified association
+core.PlatformIdentity -> core.Membership
+core.Membership -> core.Conversation
+core.AddressingPreference -> core.Person
+core.AddressingPreference -> core.Conversation: optional override
+core.MessageEnvelope -> core.PlatformIdentity
+core.MessageEnvelope -> core.Conversation
+
+adapters.MatrixAdapter -> core.ApplicationService: verified durable event
+adapters.TerminalAdapter -> core.ApplicationService: local event
+core.ApplicationService -> core.InboxPort: persist before acknowledgement
+core.ApplicationService -> core.RelevancePort: group events only
+core.RelevancePort -> core.RoutingLogPort: one strict JSON decision
+core.ApplicationService -> core.ProfilePort: load only scoped context
+core.ApplicationService -> core.DialoguePort: route eligible event
+core.ApplicationService -> core.ReflectionPort: isolated context after draft
+core.ApplicationService -> core.WorkPort: per-event verified grant
+core.ApplicationService -> core.ProfilePort: atomic changes, event ID, outbox
+core.ApplicationService -> core.TransportPort: claim committed outbox
+core.TransportPort -> core.ProfilePort: record outcome
+adapters.MatrixAdapter -> core.TransportPort: implements outbound transport
+adapters.TerminalAdapter -> core.TransportPort: implements local delivery
+adapters.SQLiteProfileAdapter -> core.ProfilePort: implements profile storage
+adapters.HermesDialogueAdapter -> core.DialoguePort: implements dialogue
+adapters.ModelRelevanceAdapter -> core.RelevancePort: implements classifier
+adapters.ModelReflectionAdapter -> core.ReflectionPort: implements reflection
+adapters.WorkAuthorizationBroker -> core.WorkPort: implements scoped work
+
+MaintainerConfig: {
+  label: "Private config: exact maintainer IDs and allowed workspace roots"
+  shape: rectangle
+}
+MaintainerConfig -> adapters.WorkAuthorizationBroker
+
+AdminBoundary: {
+  label: "Local backend alone gets profile and identity administration. Model adapters have no database or transport access."
+  shape: rectangle
+}
+AdminBoundary -> adapters.SQLiteProfileAdapter

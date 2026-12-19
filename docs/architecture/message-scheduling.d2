@@ -1,0 +1,27 @@
+shape: sequence_diagram
+
+Channels: "Matrix / Terminal"
+ChannelAdapter: "Channel adapters"
+DurableInbox: "Durable inbox"
+Scheduler: "Conversation scheduler"
+ReadyQueue: "Ready queue"
+WorkerPool: "Fixed worker pool, N workers"
+MessageHandler: "Message handling use case"
+
+Scheduler -> DurableInbox: scan pending conversations on startup
+DurableInbox -> Scheduler: pending ConversationIds
+Channels -> ChannelAdapter: receive event
+ChannelAdapter -> DurableInbox: persist before acknowledging
+DurableInbox -> ChannelAdapter: stored
+ChannelAdapter -> Channels: acknowledge receipt
+DurableInbox -> Scheduler: notify ConversationId
+Scheduler -> ReadyQueue: enqueue once while idle
+ReadyQueue -> WorkerPool: assign next ready ConversationId
+WorkerPool -> DurableInbox: claim oldest event for that conversation
+DurableInbox -> WorkerPool: event
+WorkerPool -> MessageHandler: process one event
+MessageHandler -> WorkerPool: outcome (completed or paused)
+WorkerPool -> Scheduler: release or block conversation
+Scheduler -> DurableInbox: check for pending events
+DurableInbox -> Scheduler: pending or empty
+Scheduler -> ReadyQueue: requeue at tail when pending and unpaused

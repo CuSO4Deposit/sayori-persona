@@ -1,0 +1,14 @@
+{
+  "recipient": "river",
+  "channel": "private",
+  "opted_in": true,
+  "paused": false,
+  "now_local": "2026-12-18T16:10:00+08:00",
+  "last_chat": "2026-12-17T20:20:00+08:00",
+  "last_outreach": null,
+  "candidate": {
+    "for": "river",
+    "kind": "follow_up",
+    "detail": "昨天河说今天下午三点试演完，想回来讲讲第一次谢幕时有没有踩到披风。"
+  }
+}

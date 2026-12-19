@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+output_directory="${1:-/tmp/sayori-persona-diagrams}"
+architecture_directory="$repository_root/docs/architecture"
+
+mkdir -p "$output_directory"
+shopt -s nullglob
+diagram_sources=("$architecture_directory"/*.d2)
+
+if ((${#diagram_sources[@]} == 0)); then
+  printf 'No D2 diagrams found in %s\n' "$architecture_directory" >&2
+  exit 1
+fi
+
+for diagram_source in "${diagram_sources[@]}"; do
+  diagram_filename="${diagram_source##*/}"
+  diagram_name="${diagram_filename%.d2}"
+  d2 --layout=elk "$diagram_source" "$output_directory/$diagram_name.svg"
+done
+
+{
+  cat <<'HTML'
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayori architecture diagrams</title>
+<style>
+body { font: 16px system-ui, sans-serif; margin: 2rem auto; max-width: 72rem; padding: 0 1rem; }
+section { border-top: 1px solid #bbb; margin-top: 2rem; padding-top: 1rem; }
+img { height: auto; max-width: 100%; }
+</style>
+<h1>Sayori 架构图</h1>
+HTML
+  for diagram_source in "${diagram_sources[@]}"; do
+    diagram_filename="${diagram_source##*/}"
+    diagram_name="${diagram_filename%.d2}"
+    printf '<section><h2>%s</h2><a href="%s.svg"><img src="%s.svg" alt="%s"></a></section>\n' \
+      "$diagram_name" "$diagram_name" "$diagram_name" "$diagram_name"
+  done
+  printf '</html>\n'
+} > "$output_directory/index.html"
+
+printf 'Rendered %d diagrams. Open %s\n' "${#diagram_sources[@]}" "$output_directory/index.html"

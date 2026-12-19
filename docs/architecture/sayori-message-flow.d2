@@ -1,0 +1,50 @@
+direction: right
+
+Matrix: { shape: person }
+Local_Terminal: { label: "Local terminal"; shape: person }
+Persona: { label: "Read-only persona files"; shape: cylinder }
+Ingress: { label: "Platform ingress and egress"; shape: rectangle }
+Inbox: { label: "Durable temporary inbox"; shape: cylinder }
+Router: { label: "Relevance router"; shape: rectangle }
+Routing_Log: { label: "Minimal routing metadata"; shape: cylinder }
+Context: { label: "Sayori context builder"; shape: rectangle }
+Profile: { label: "Private SQLite profile and outbox"; shape: cylinder }
+Dialogue: { label: "Hermes dialogue adapter"; shape: rectangle }
+Reflection: { label: "Isolated reflection adapter"; shape: rectangle }
+Turn_Service: { label: "Turn orchestrator"; shape: rectangle }
+Work_Broker: { label: "Authorization and sandbox broker"; shape: rectangle }
+Workspace: { label: "Maintainer-scoped workspace"; shape: cylinder }
+Admin: { label: "Local maintainer backend"; shape: rectangle }
+
+Matrix -> Ingress: authenticated event metadata and payload
+Local_Terminal -> Ingress: local input and files
+Ingress -> Inbox: persist before acknowledgement
+Inbox -> Router: group events, bounded prefix, short window, event ID
+Router -> Ingress: route, invite, truncation metadata
+Router -> Routing_Log: event ID, sender, room, time, route, truncation length
+Ingress -> Inbox: erase body when irrelevant
+Ingress -> Context: verified private DM or eligible group event
+Persona -> Context: selected behavior instructions
+Profile -> Context: identity-scoped allowed facts
+Context -> Dialogue: bounded conversation context
+Dialogue -> Turn_Service: complete but unsent reply draft
+Ingress -> Turn_Service: per-event work authorization after exact sender check
+Turn_Service -> Work_Broker: scoped tool proposal
+Work_Broker -> Workspace: allowed root and operation
+Workspace -> Work_Broker: operation result
+Work_Broker -> Turn_Service: authorized result
+Dialogue -> Reflection: unsent draft and turn facts
+Profile -> Reflection: current relationship state
+Reflection -> Turn_Service: structured change proposal or no change
+Turn_Service -> Profile: changes, processed event ID, and outbox draft in one SQLite transaction
+Profile -> Turn_Service: claim committed outbox row
+Turn_Service -> Ingress: committed outbox item only
+Ingress -> Matrix: original room/thread, stable transaction ID
+Ingress -> Local_Terminal: final reply
+Ingress -> Profile: delivery result by outbox ID
+Admin -> Profile: inspect, edit, export, backup, restore
+Admin -> Inbox: inspect paused and eligible replay events
+Router -> Admin: metadata-only gate failure alert
+Profile -> Admin: metadata-only storage failure alert
+
+note: "DRAFT. The adapter verifies the exact sender against private maintainer configuration. Relevance Router receives only a verified per-event authorization flag; it cannot read identity links, Profile, Workspace, or send. Private direct messages bypass group ambient classification. Irrelevant body is erased after classification. Profile update, processed event ID and outbox draft commit atomically."

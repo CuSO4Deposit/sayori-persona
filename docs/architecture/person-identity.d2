@@ -1,0 +1,38 @@
+direction: right
+
+Person: { shape: rectangle }
+PlatformIdentity: { shape: rectangle }
+Platform: { shape: rectangle }
+Conversation: { shape: rectangle }
+Membership: { shape: rectangle }
+AddressingPreference: { shape: rectangle }
+Maintainer: { label: "Maintainer backend"; shape: rectangle }
+Display_Name: {
+  label: "Observed display name; refreshable, never an identity key"
+  shape: rectangle
+}
+Restore_Backup: {
+  label: "Whole profile backup before reassigning links"
+  shape: cylinder
+}
+
+Person -> PlatformIdentity: zero or many verified identities
+PlatformIdentity -> Person: zero or one current person
+PlatformIdentity -> Platform: platform name and exact native ID
+Platform + native ID -> PlatformIdentity: unique key, adapter-defined case rules
+PlatformIdentity -> Conversation: appears by membership
+Membership -> PlatformIdentity
+Membership -> Conversation: room, DM or terminal session
+AddressingPreference -> Person: how Sayori addresses them
+AddressingPreference -> Platform: optional scope
+AddressingPreference -> Conversation: optional override
+Maintainer -> Person: create or edit
+Maintainer -> PlatformIdentity: link, reassign, split or merge
+PlatformIdentity -> Display_Name
+Maintainer -> Restore_Backup: export before reassignment
+Restore_Backup -> Maintainer: restore whole state if mistaken
+
+Rules: {
+  label: "Chat claims never create or change identity links. The database stores current links only, without audit history."
+  shape: rectangle
+}
