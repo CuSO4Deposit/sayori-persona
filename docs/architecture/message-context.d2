@@ -102,10 +102,11 @@ adapters: {
   MatrixAdapter: { shape: class }
   TerminalAdapter: { shape: class }
   SQLiteProfileAdapter: { shape: class }
-  HermesDialogueAdapter: { shape: class }
+  ModelDialogueAdapter: { shape: class }
   ModelRelevanceAdapter: { shape: class }
   ModelReflectionAdapter: { shape: class }
   WorkAuthorizationBroker: { shape: class }
+  HermesWorkAdapter: { shape: class }
 }
 
 core.Person -> core.PlatformIdentity: current verified association
@@ -122,7 +123,7 @@ core.ApplicationService -> core.InboxPort: persist before acknowledgement
 core.ApplicationService -> core.RelevancePort: group events only
 core.RelevancePort -> core.RoutingLogPort: one strict JSON decision
 core.ApplicationService -> core.ProfilePort: load only scoped context
-core.ApplicationService -> core.DialoguePort: route eligible event
+core.ApplicationService -> core.DialoguePort: scoped dialogue context
 core.ApplicationService -> core.ReflectionPort: isolated context after draft
 core.ApplicationService -> core.WorkPort: per-event verified grant
 core.ApplicationService -> core.ProfilePort: atomic changes, event ID, outbox
@@ -131,10 +132,11 @@ core.TransportPort -> core.ProfilePort: record outcome
 adapters.MatrixAdapter -> core.TransportPort: implements outbound transport
 adapters.TerminalAdapter -> core.TransportPort: implements local delivery
 adapters.SQLiteProfileAdapter -> core.ProfilePort: implements profile storage
-adapters.HermesDialogueAdapter -> core.DialoguePort: implements dialogue
+adapters.ModelDialogueAdapter -> core.DialoguePort: implements dialogue
 adapters.ModelRelevanceAdapter -> core.RelevancePort: implements classifier
 adapters.ModelReflectionAdapter -> core.ReflectionPort: implements reflection
 adapters.WorkAuthorizationBroker -> core.WorkPort: implements scoped work
+adapters.WorkAuthorizationBroker -> adapters.HermesWorkAdapter: candidate for authorized work
 
 MaintainerConfig: {
   label: "Private config: exact maintainer IDs and allowed workspace roots"

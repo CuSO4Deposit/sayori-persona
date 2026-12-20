@@ -3,9 +3,9 @@ shape: sequence_diagram
 Channels: "Matrix / Terminal"
 ChannelAdapter: "Channel adapters"
 DurableInbox: "Durable inbox"
-Scheduler: "Conversation scheduler"
+Scheduler: "Local scheduler\n(deferred alternative)"
 ReadyQueue: "Ready queue"
-WorkerPool: "Fixed worker pool, N workers"
+WorkerPool: "Fixed worker pool\n(deferred alternative)"
 MessageHandler: "Message handling use case"
 
 Scheduler -> DurableInbox: scan pending conversations on startup

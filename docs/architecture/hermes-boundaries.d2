@@ -1,0 +1,52 @@
+direction: down
+classes: {
+  common: {
+    style: {stroke-width: 2; border-radius: 9; font-size: 18; font-color: "#16334B"}
+  }
+  core: {
+    style: {stroke: "#127368"; fill: "#E2F6EE"}
+  }
+  hermes: {
+    style: {stroke: "#31679C"; fill: "#E4F0FF"}
+  }
+  verify: {
+    style: {stroke: "#A66014"; fill: "#FFF1D8"}
+  }
+}
+title: {
+  label: "Sayori 与 Hermes 的分工"
+  shape: text
+  style: {font-size: 26; bold: true; font-color: "#153958"}
+  near: top-center
+}
+legend: {
+  label: "绿色   Sayori 负责      ·      蓝色   优先复用 Hermes      ·      橙色   接口待验证"
+  shape: text
+  style: {font-size: 18; font-color: "#395366"}
+  near: bottom-center
+}
+
+channels: "Matrix 与本地终端\n验证来源，事件可恢复后才确认收妥" {class: [common; verify]}
+timer: "Hermes Cron\n定时唤醒，禁止直接投递" {class: [common; hermes]}
+admission: "消息准入\n按房间逐条筛选，按当前请求授权" {class: [common; core]}
+outreach: "主动联系\n检查私聊资格，允许放弃" {class: [common; core]}
+work: "Hermes Agent\n执行受限工作，返回结果" {class: [common; hermes]}
+context: "上下文装配\n按对象、会话和用途选择材料" {class: [common; core]}
+model: "拟答与独立反思\n同一模型，两次调用，均无投递权限" {class: [common; verify]}
+validation: "校验草稿与变化建议\n允许沉默，反思无效只重试反思一次" {class: [common; core]}
+commit: "SQLite 一次提交\n档案变化、事件标记、待发回复（如有）" {class: [common; core]}
+delivery: "渠道投递\n只发已提交内容，结果不明先核对" {class: [common; verify]}
+pause: "暂停受影响的会话\n保留进度，单独告警，恢复时合看积压" {class: [common; core]}
+
+channels -> admission: 可恢复的事件
+timer -> outreach: 唤醒机会
+admission -> work: 仅限当次获准的工作
+work -> context: 经核对的工作结果
+admission -> context: 获准进入的对话
+outreach -> context: 符合条件
+context -> model: 分别提供材料
+model -> validation: 未投递的草稿与变化建议
+validation -> commit: 通过
+validation -> pause: 反思仍失败
+commit -> delivery: 有待发项
+commit -> pause: 存储失败
